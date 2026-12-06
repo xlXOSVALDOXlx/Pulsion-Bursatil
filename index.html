@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulsoFinanciero — Bitso</title>
+  <title>PulsoFinanciero — Bitso Live</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
 </head>
@@ -11,9 +11,12 @@
   <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex justify-between items-center">
     <div>
       <h1 class="font-bold text-base">PulsoFinanciero</h1>
-      <p class="text-[11px] text-slate-500 dark:text-slate-400">Catálogo Bitso · Tendencias y Ventas</p>
+      <p id="syncStatus" class="text-[11px] text-slate-500 dark:text-slate-400">Enlace Bitso Público · Listo</p>
     </div>
-    <button onclick="toggleTheme()" id="themeBtn" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-slate-800 text-xs font-semibold">☀️</button>
+    <div class="flex gap-2">
+      <button onclick="syncBitso()" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-semibold">↻ Bitso</button>
+      <button onclick="toggleTheme()" id="themeBtn" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-slate-800 text-xs font-semibold">☀️</button>
+    </div>
   </header>
 
   <main id="app" class="max-w-xl mx-auto px-4 pt-4 space-y-4"></main>
@@ -21,10 +24,10 @@
   <div id="modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/60 p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-4 space-y-3">
       <div class="flex justify-between items-center">
-        <h2 class="font-bold">Agregar Ticker de Bitso</h2>
+        <h2 class="font-bold">Agregar / Editar Posición Bitso</h2>
         <button onclick="toggleModal(false)" class="text-lg font-bold px-2">✕</button>
       </div>
-      <input id="mSym" placeholder="Ticker (ej. SUI, LINEA, BREV)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm uppercase" />
+      <input id="mSym" placeholder="Ticker (ej. BTC, SOL, XRP, MXNB)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm uppercase" />
       <input id="mName" placeholder="Nombre del activo" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
       <div class="grid grid-cols-2 gap-2">
         <select id="mCat" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">
@@ -33,8 +36,8 @@
         <input id="mPrice" type="number" step="any" placeholder="Precio USD" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <input id="mQty" type="number" step="any" placeholder="Cantidad" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
-        <input id="mAvg" type="number" step="any" placeholder="Compra prom." class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+        <input id="mQty" type="number" step="any" placeholder="Cantidad en Bitso" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+        <input id="mAvg" type="number" step="any" placeholder="Compra prom. USD" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
       </div>
       <button onclick="saveCustom()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Guardar</button>
     </div>
@@ -50,54 +53,72 @@
 
   <script>
     const CATALOG = [
-      // Principales
-      ['BTC','Bitcoin','Principales',96850,3.9,0.78,1],['ETH','Ethereum','Principales',3620,2.7,0.58,0],
-      ['SOL','Solana','Principales',234.5,6.4,0.86,1],['XRP','XRP','Principales',2.38,8.2,0.82,1],
-      ['ADA','Cardano','Principales',1.08,3.1,0.55,0],['DOT','Polkadot','Principales',8.4,1.4,0.42,0],
-      ['LINK','Chainlink','Principales',24.6,4.2,0.66,0],['TRX','TRON','Principales',0.29,-3.4,0.22,0],
-      ['BNB','BNB','Principales',690,2.1,0.6,0],['TON','Toncoin','Principales',6.1,1.8,0.48,0],
-
-      // Stablecoins
-      ['MXNB','Bitso Peso Mexicano','Stablecoins',0.05,0.2,0.05,0],['USDC','USD Coin','Stablecoins',1,0,0.02,0],
-      ['USDT','Tether USD','Stablecoins',1,0,0.02,0],
-
-      // DeFi & L2
-      ['AAVE','Aave','DeFi & L2',285,3.5,0.64,0],['UNI','Uniswap','DeFi & L2',14.8,2.9,0.54,0],
-      ['ARB','Arbitrum','DeFi & L2',1.12,-1.8,0.28,0],['SUI','Sui Network','DeFi & L2',3.85,5.2,0.67,0],
-      ['LINEA','Linea','DeFi & L2',0.0017,1.8,0.44,0],['RENDER','Render','DeFi & L2',8.9,4.6,0.62,0],
-      ['GRT','The Graph','DeFi & L2',0.28,-2.7,0.16,0],['CRV','Curve DAO','DeFi & L2',0.92,2.4,0.38,0],
-      ['DYDX','dYdX','DeFi & L2',2.15,-3.1,0.14,0],['KMNO','Kamino','DeFi & L2',0.14,3.7,0.52,0],
-      ['WLFI','WalletFi','DeFi & L2',0.08,4.9,0.61,0],['ALGO','Algorand','DeFi & L2',0.44,4.1,0.46,0],
-
-      // IA & Privacidad
-      ['ZEC','Zcash','IA & Privacidad',884.16,12.9,0.88,1],['DASH','Dash','IA & Privacidad',32.68,-7.8,-0.2,0],
-      ['BREV','Brevis','IA & Privacidad',0.052,-3.6,0.17,0],['AIXBT','aixbt','IA & Privacidad',0.0125,0.9,0.5,0],
-      ['ALEO','Aleo','IA & Privacidad',1.45,3.2,0.53,0],['FET','Artificial Superintelligence','IA & Privacidad',1.85,-2.9,0.15,0],
-
-      // Memes & Ecosistema
-      ['DOGE','Dogecoin','Memes & Ecosistema',0.41,7.5,0.74,1],['SHIB','Shiba Inu','Memes & Ecosistema',0.000028,4.3,0.56,0],
-      ['PEPE','Pepe','Memes & Ecosistema',0.000021,6.8,0.79,1],['BONK','Bonk','Memes & Ecosistema',0.000044,5.5,0.65,0],
-      ['WIF','dogwifhat','Memes & Ecosistema',3.1,-3.5,0.12,0],['FLOKI','Floki','Memes & Ecosistema',0.00024,3.8,0.51,0],
-      ['POPCAT','Popcat','Memes & Ecosistema',1.62,-4.2,0.1,0],['ACH','Alchemy Pay','Memes & Ecosistema',0.038,2.6,0.47,0],
-      ['MASK','Mask Network','Memes & Ecosistema',3.65,1.9,0.43,0],['MANA','Decentraland','Memes & Ecosistema',0.62,3.8,0.49,0],
-      ['SAND','The Sandbox','Memes & Ecosistema',0.74,-2.6,0.18,0],['CHZ','Chiliz','Memes & Ecosistema',0.11,1.5,0.34,0]
-    ].map(([symbol,name,category,price,change24h,momentum,overbought]) => ({symbol,name,category,price,change24h,momentum,overbought:!!overbought}));
+      ['BTC','Bitcoin','Principales',96850,3.9,0.78,1,'btc_usd'],['ETH','Ethereum','Principales',3620,2.7,0.58,0,'eth_usd'],
+      ['SOL','Solana','Principales',234.5,6.4,0.86,1,'sol_usd'],['XRP','XRP','Principales',2.38,8.2,0.82,1,'xrp_usd'],
+      ['ADA','Cardano','Principales',1.08,3.1,0.55,0,'ada_usd'],['DOT','Polkadot','Principales',8.4,1.4,0.42,0,'dot_usd'],
+      ['LINK','Chainlink','Principales',24.6,4.2,0.66,0,'link_usd'],['TRX','TRON','Principales',0.29,-3.4,0.22,0,'trx_usd'],
+      ['MXNB','Bitso Peso Mexicano','Stablecoins',0.05,0.2,0.05,0,null],['USDC','USD Coin','Stablecoins',1,0,0.02,0,'usdc_usd'],
+      ['USDT','Tether USD','Stablecoins',1,0,0.02,0,'usdt_usd'],['AAVE','Aave','DeFi & L2',285,3.5,0.64,0,'aave_usd'],
+      ['UNI','Uniswap','DeFi & L2',14.8,2.9,0.54,0,'uni_usd'],['ARB','Arbitrum','DeFi & L2',1.12,-1.8,0.28,0,'arb_usd'],
+      ['SUI','Sui Network','DeFi & L2',3.85,5.2,0.67,0,'sui_usd'],['LINEA','Linea','DeFi & L2',0.0017,1.8,0.44,0,null],
+      ['RENDER','Render','DeFi & L2',8.9,4.6,0.62,0,null],['GRT','The Graph','DeFi & L2',0.28,-2.7,0.16,0,'grt_usd'],
+      ['CRV','Curve DAO','DeFi & L2',0.92,2.4,0.38,0,'crv_usd'],['ALGO','Algorand','DeFi & L2',0.44,4.1,0.46,0,'algo_usd'],
+      ['ZEC','Zcash','IA & Privacidad',884.16,12.9,0.88,1,null],['DASH','Dash','IA & Privacidad',32.68,-7.8,-0.2,0,null],
+      ['BREV','Brevis','IA & Privacidad',0.052,-3.6,0.17,0,null],['AIXBT','aixbt','IA & Privacidad',0.0125,0.9,0.5,0,null],
+      ['DOGE','Dogecoin','Memes & Ecosistema',0.41,7.5,0.74,1,'doge_usd'],['SHIB','Shiba Inu','Memes & Ecosistema',0.000028,4.3,0.56,0,'shib_usd'],
+      ['PEPE','Pepe','Memes & Ecosistema',0.000021,6.8,0.79,1,'pepe_usd'],['BONK','Bonk','Memes & Ecosistema',0.000044,5.5,0.65,0,null],
+      ['WIF','dogwifhat','Memes & Ecosistema',3.1,-3.5,0.12,0,null],['FLOKI','Floki','Memes & Ecosistema',0.00024,3.8,0.51,0,null]
+    ].map(([symbol,name,category,price,change24h,momentum,overbought,book]) => ({symbol,name,category,price,change24h,momentum,overbought:!!overbought,book}));
 
     const NEWS = [
       {title:'Liquidez en Bitso y pares con MXNB / USDC ganan tracción',tag:'Alcista',assets:['BTC','SOL','XRP','MXNB','USDC'],txt:'Vigila tomas de ganancia si el avance del activo se estira demasiado.'},
       {title:'Tokens de privacidad e IA muestran movimientos acelerados',tag:'Neutral',assets:['ZEC','AIXBT','BREV','RENDER'],txt:'Revisa ganancias acumuladas y volatilidad antes de operar.'},
-      {title:'Ecosistema DeFi y redes de escalado ajustan posiciones',tag:'Alcista',assets:['AAVE','SUI','LINEA','KMNO','WLFI'],txt:'Compara impulso y soportes antes de aumentar exposición.'},
-      {title:'Retrocesos puntuales piden cautela en activos volátiles',tag:'Bajista',assets:['DASH','WIF','POPCAT','GRT'],txt:'Observa soportes antes de forzar compras en caídas rápidas.'}
+      {title:'Ecosistema DeFi y redes de escalado ajustan posiciones',tag:'Alcista',assets:['AAVE','SUI','LINEA','ALGO'],txt:'Compara impulso y soportes antes de aumentar exposición.'},
+      {title:'Retrocesos puntuales piden cautela en activos volátiles',tag:'Bajista',assets:['DASH','WIF','GRT'],txt:'Observa soportes antes de forzar compras en caídas rápidas.'}
     ];
 
-    let st = JSON.parse(localStorage.getItem('pf_bitso') || 'null') || {
+    let st = JSON.parse(localStorage.getItem('pf_bitso_live') || 'null') || {
       tab:'portfolio', horizon:30, scenario:'Moderada', cat:'Todos', q:'', onlyMine:false, dark:true,
       pf:[{symbol:'BTC',qty:0.08,avg:68500},{symbol:'SOL',qty:6,avg:155},{symbol:'XRP',qty:250,avg:1.45}]
     };
 
-    const save = () => localStorage.setItem('pf_bitso', JSON.stringify(st));
+    const save = () => localStorage.setItem('pf_bitso_live', JSON.stringify(st));
     const usd = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<1?6:n<10?4:2}).format(n);
-    const info = sym => CATALOG.find(x=>x.symbol===sym) || {symbol:sym,name:sym,category:'Bitso Custom',price:1,change24h:0,momentum:0.3,overbought:false};
+    const info = sym => CATALOG.find(x=>x.symbol===sym) || {symbol:sym,name:sym,category:'Bitso Custom',price:1,change24h:0,momentum:0.3,overbought:false,book:null};
+
+    async function syncBitso(){
+      const el = document.getElementById('syncStatus');
+      el.textContent = 'Sincronizando con Bitso...';
+      try {
+        const res = await fetch('https://api.bitso.com/v3/ticker/');
+        const data = await res.json();
+        if (data.success && Array.isArray(data.payload)) {
+          const map = new Map(data.payload.map(t => [t.book, t]));
+          let updated = 0;
+          CATALOG.forEach(item => {
+            if (!item.book || !map.has(item.book)) return;
+            const t = map.get(item.book);
+            const last = parseFloat(t.last);
+            const vwap = parseFloat(t.vwap) || last;
+            if (last > 0) {
+              item.price = last;
+              const pct = vwap > 0 ? ((last - vwap) / vwap) * 100 : item.change24h;
+              item.change24h = +pct.toFixed(2);
+              item.momentum = Math.max(-0.5, Math.min(0.95, 0.45 + (item.change24h / 20)));
+              item.overbought = item.change24h > 5;
+              updated++;
+            }
+          });
+          save();
+          render();
+          el.textContent = `Bitso en vivo · ${updated} pares actualizados`;
+          return;
+        }
+        el.textContent = 'Bitso sin respuesta válida · Modo local';
+      } catch (e) {
+        el.textContent = 'Sin red o bloqueo CORS · Datos locales';
+      }
+    }
 
     function applyTheme(){
       document.documentElement.classList.toggle('dark', st.dark);
@@ -135,7 +156,7 @@
       const price = +document.getElementById('mPrice').value || 1;
       const qty = +document.getElementById('mQty').value || 1;
       const avg = +document.getElementById('mAvg').value || price;
-      if(!CATALOG.some(x=>x.symbol===sym)) CATALOG.push({symbol:sym,name,category:cat,price,change24h:1.2,momentum:0.5,overbought:false});
+      if(!CATALOG.some(x=>x.symbol===sym)) CATALOG.push({symbol:sym,name,category:cat,price,change24h:1.2,momentum:0.5,overbought:false,book:`${sym.toLowerCase()}_usd`});
       const ex = st.pf.find(x=>x.symbol===sym);
       if(ex){ ex.qty=qty; ex.avg=avg; } else st.pf.push({symbol:sym,qty,avg});
       toggleModal(false); save(); render();
@@ -197,18 +218,31 @@
       <div class="space-y-2.5">${cards || '<p class="text-xs text-slate-500 text-center py-6">Sin activos aún.</p>'}</div>`;
     }
 
+    function renderMarketRows(){
+      const el = document.getElementById('marketRows');
+      if (!el) return;
+      const q = st.q.toLowerCase();
+      el.innerHTML = CATALOG
+        .filter(x => (st.cat==='Todos' || x.category===st.cat) && (!q || x.symbol.toLowerCase().includes(q) || x.name.toLowerCase().includes(q)))
+        .map(x => `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 flex justify-between items-center">
+            <div><b>${x.symbol}</b> <span class="text-xs text-slate-400">${x.name}</span><div class="text-[11px] text-slate-500">${x.category}</div></div>
+            <div class="flex items-center gap-3"><div class="text-right"><b class="text-sm">${usd(x.price)}</b><div class="text-xs ${x.change24h>=0?'text-emerald-500':'text-rose-500'}">${x.change24h>=0?'+':''}${x.change24h}%</div></div>
+            <button onclick="addTicker('${x.symbol}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Añadir</button></div>
+          </div>`).join('');
+    }
+
+    function onSearchInput(val){
+      st.q = val;
+      save();
+      renderMarketRows();
+    }
+
     function renderMarket(){
       const cats = ['Todos','Principales','Stablecoins','DeFi & L2','IA & Privacidad','Memes & Ecosistema'];
-      const q = st.q.toLowerCase();
-      const rows = CATALOG.filter(x=>(st.cat==='Todos'||x.category===st.cat)&&(!q||x.symbol.toLowerCase().includes(q)||x.name.toLowerCase().includes(q))).map(x=>`
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 flex justify-between items-center">
-          <div><b>${x.symbol}</b> <span class="text-xs text-slate-400">${x.name}</span><div class="text-[11px] text-slate-500">${x.category}</div></div>
-          <div class="flex items-center gap-3"><div class="text-right"><b class="text-sm">${usd(x.price)}</b><div class="text-xs ${x.change24h>=0?'text-emerald-500':'text-rose-500'}">${x.change24h>=0?'+':''}${x.change24h}%</div></div>
-          <button onclick="addTicker('${x.symbol}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Añadir</button></div>
-        </div>`).join('');
-      return `<div class="space-y-3"><div class="flex gap-2"><input value="${st.q}" oninput="st.q=this.value;render()" placeholder="Buscar en Bitso (BTC, MXNB, ZEC, SUI...)" class="flex-1 px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm"/><button onclick="toggleModal(true)" class="px-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">+ Ticker</button></div>
-      <div class="flex gap-1.5 overflow-x-auto">${cats.map(c=>`<button onclick="st.cat='${c}';render()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold ${st.cat===c?'bg-emerald-600 text-white':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">${c}</button>`).join('')}</div>
-      <div class="space-y-2">${rows}</div></div>`;
+      return `<div class="space-y-3"><div class="flex gap-2"><input id="searchInput" value="${st.q}" oninput="onSearchInput(this.value)" placeholder="Buscar en Bitso..." class="flex-1 px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm"/><button onclick="toggleModal(true)" class="px-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">+ Ticker</button></div>
+      <div class="flex gap-1.5 overflow-x-auto">${cats.map(c=>`<button onclick="st.cat='${c}';save();render()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold ${st.cat===c?'bg-emerald-600 text-white':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">${c}</button>`).join('')}</div>
+      <div id="marketRows" class="space-y-2"></div></div>`;
     }
 
     function renderNews(){
@@ -220,9 +254,9 @@
 
     function render(){
       document.getElementById('app').innerHTML = st.tab==='portfolio'?renderPortfolio():st.tab==='market'?renderMarket():renderNews();
+      if (st.tab === 'market') renderMarketRows();
     }
-    applyTheme(); setTab(st.tab);
+    applyTheme(); setTab(st.tab); syncBitso();
   </script>
 </body>
-    </html>
-    
+</html>
