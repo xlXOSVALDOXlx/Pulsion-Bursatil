@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulsoFinanciero</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 pb-24 transition-colors">
+  <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex justify-between items-center">
+    <div>
+      <h1 class="font-bold text-base">PulsoFinanciero</h1>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Acciones, Criptos y Tendencias</p>
+    </div>
+    <button onclick="toggleTheme()" id="themeBtn" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-slate-800 text-xs font-semibold">☀️</button>
+  </header>
+
+  <main id="app" class="max-w-xl mx-auto px-4 pt-4 space-y-4"></main>
+
+  <div id="modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/60 p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="font-bold">Agregar Ticker</h2>
+        <button onclick="toggleModal(false)" class="text-lg font-bold px-2">✕</button>
+      </div>
+      <input id="mSym" placeholder="Ticker (ej. AMD, COIN)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm uppercase" />
+      <input id="mName" placeholder="Nombre (ej. AMD)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="mCat" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">
+          <option>Tech & IA</option><option>Empresas</option><option>ETFs</option><option>LATAM</option><option>Criptos</option>
+        </select>
+        <input id="mPrice" type="number" step="any" placeholder="Precio USD" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="mQty" type="number" step="any" placeholder="Cantidad" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+        <input id="mAvg" type="number" step="any" placeholder="Compra prom." class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+      </div>
+      <button onclick="saveCustom()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Guardar</button>
+    </div>
+  </div>
+
+  <nav class="fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 z-20">
+    <div class="max-w-xl mx-auto grid grid-cols-3 py-2 text-center text-xs font-semibold">
+      <button onclick="setTab('portfolio')" id="t-portfolio" class="text-emerald-600 dark:text-emerald-400">💼 Portafolio</button>
+      <button onclick="setTab('market')" id="t-market" class="text-slate-500">📈 Mercado</button>
+      <button onclick="setTab('news')" id="t-news" class="text-slate-500">📰 Noticias</button>
+    </div>
+  </nav>
+
+  <script>
+    const CATALOG = [
+      ['NVDA','NVIDIA','Tech & IA',138.4,4.8,0.85,1],['AAPL','Apple','Tech & IA',234.2,1.2,0.45,0],['MSFT','Microsoft','Tech & IA',428.5,0.9,0.5,0],
+      ['GOOGL','Alphabet','Tech & IA',176.8,1.7,0.55,0],['AMZN','Amazon','Tech & IA',204.1,2.3,0.65,0],['META','Meta','Tech & IA',582,-1.9,0.3,0],
+      ['TSLA','Tesla','Tech & IA',268.9,5.4,0.72,1],['PLTR','Palantir','Tech & IA',64.3,6.1,0.88,1],['IBM','IBM','Tech & IA',219.6,0.6,0.35,0],
+      ['NET','Cloudflare','Tech & IA',96.4,-2.8,0.2,0],['JPM','JPMorgan','Empresas',241,1.1,0.48,0],['V','Visa','Empresas',306.7,0.8,0.42,0],
+      ['KO','Coca-Cola','Empresas',63.4,0.4,0.25,0],['WMT','Walmart','Empresas',91.2,1.5,0.58,0],['NKE','NIKE','Empresas',78.5,-3.4,-0.25,0],
+      ['SPY','S&P 500 ETF','ETFs',598.2,0.85,0.52,0],['QQQ','Nasdaq 100 ETF','ETFs',512.4,1.45,0.62,0],['GLD','Oro ETF','ETFs',248.6,1.3,0.6,0],
+      ['SOXX','Semiconductores ETF','ETFs',224.8,3.1,0.68,0],['NU','Nu Holdings','LATAM',14.9,3.8,0.75,1],['MELI','MercadoLibre','LATAM',2045,2.2,0.64,0],
+      ['GFNORTEO','Banorte','LATAM',142.5,1.9,0.55,0],['WALMEX','Walmex','LATAM',56.4,-1.1,0.18,0],['BTC','Bitcoin','Criptos',96850,3.9,0.78,1],
+      ['ETH','Ethereum','Criptos',3620,2.7,0.58,0],['SOL','Solana','Criptos',234.5,6.4,0.86,1],['XRP','XRP','Criptos',2.38,8.2,0.82,1],
+      ['ALGO','Algorand','Criptos',0.44,4.1,0.46,0],['STRK','Starknet','Criptos',0.68,-3.2,0.15,0],['DOGE','Dogecoin','Criptos',0.41,7.5,0.74,1]
+    ].map(([symbol,name,category,price,change24h,momentum,overbought]) => ({symbol,name,category,price,change24h,momentum,overbought:!!overbought}));
+
+    const NEWS = [
+      {title:'Flujos institucionales impulsan a BTC y activos rápidos',tag:'Alcista',assets:['BTC','SOL','XRP'],txt:'Vigila tomas de ganancia si el avance se estira demasiado.'},
+      {title:'IA y semiconductores mantienen demanda firme',tag:'Neutral',assets:['NVDA','MSFT','SOXX'],txt:'Revisa ganancias acumuladas tras subidas fuertes.'},
+      {title:'Banca y consumo en LATAM y EE. UU. muestran estabilidad',tag:'Alcista',assets:['NU','GFNORTEO','SPY'],txt:'Menor volatilidad relativa frente a criptos.'},
+      {title:'Retrocesos puntuales piden cautela en corto plazo',tag:'Bajista',assets:['NET','NKE'],txt:'Observa soportes antes de forzar compras.'}
+    ];
+
+    let st = JSON.parse(localStorage.getItem('pf_compact') || 'null') || {
+      tab:'portfolio', horizon:30, scenario:'Moderada', cat:'Todos', q:'', onlyMine:false, dark:true,
+      pf:[{symbol:'NVDA',qty:3,avg:98},{symbol:'BTC',qty:0.08,avg:68500},{symbol:'SOL',qty:6,avg:155}]
+    };
+
+    const save = () => localStorage.setItem('pf_compact', JSON.stringify(st));
+    const usd = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<10?4:2}).format(n);
+    const info = sym => CATALOG.find(x=>x.symbol===sym) || {symbol:sym,name:sym,category:'Custom',price:100,change24h:0,momentum:0.3,overbought:false};
+
+    function applyTheme(){
+      document.documentElement.classList.toggle('dark', st.dark);
+      document.getElementById('themeBtn').textContent = st.dark ? '☀️' : '🌙';
+    }
+    function toggleTheme(){ st.dark = !st.dark; applyTheme(); save(); render(); }
+    function toggleModal(show){
+      const m = document.getElementById('modal');
+      m.classList.toggle('hidden', !show); m.classList.toggle('flex', show);
+    }
+    function setTab(tab){
+      st.tab = tab;
+      ['portfolio','market','news'].forEach(t=>{
+        document.getElementById('t-'+t).className = t===tab ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500';
+      });
+      save(); render();
+    }
+
+    function rec(item, a){
+      const pnl = item.avg > 0 ? ((a.price - item.avg) / item.avg) * 100 : 0;
+      if ((pnl >= 22 && a.overbought) || (pnl >= 35 && a.change24h > 3))
+        return ['Es conveniente vender','bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',`Llevas +${pnl.toFixed(1)}% y el impulso está estirado; conviene asegurar ganancia.`];
+      if (a.momentum < 0.18 && a.change24h < -2.5)
+        return ['Es conveniente vender','bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',`Caída reciente (${a.change24h.toFixed(1)}%) con tendencia débil; conviene proteger capital.`];
+      if (a.momentum >= 0.55 && !a.overbought)
+        return ['Conviene acumular','bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30','Tendencia firme con margen saludable.'];
+      return ['Conviene mantener','bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30','Movimiento equilibrado por ahora.'];
+    }
+
+    function saveCustom(){
+      const sym = document.getElementById('mSym').value.trim().toUpperCase();
+      if(!sym) return;
+      const name = document.getElementById('mName').value.trim() || sym;
+      const cat = document.getElementById('mCat').value;
+      const price = +document.getElementById('mPrice').value || 50;
+      const qty = +document.getElementById('mQty').value || 1;
+      const avg = +document.getElementById('mAvg').value || price;
+      if(!CATALOG.some(x=>x.symbol===sym)) CATALOG.push({symbol:sym,name,category:cat,price,change24h:1.2,momentum:0.5,overbought:false});
+      const ex = st.pf.find(x=>x.symbol===sym);
+      if(ex){ ex.qty=qty; ex.avg=avg; } else st.pf.push({symbol:sym,qty,avg});
+      toggleModal(false); save(); render();
+    }
+
+    function addTicker(sym){
+      const a = info(sym);
+      const ex = st.pf.find(x=>x.symbol===sym);
+      if(ex) ex.qty = +(ex.qty + 1).toFixed(4);
+      else st.pf.push({symbol:sym,qty:1,avg:a.price});
+      save(); setTab('portfolio');
+    }
+
+    function chgQty(sym, d){
+      const i = st.pf.findIndex(x=>x.symbol===sym);
+      if(i<0) return;
+      const nq = +(st.pf[i].qty + d).toFixed(4);
+      if(nq<=0) st.pf.splice(i,1); else st.pf[i].qty = nq;
+      save(); render();
+    }
+
+    function renderPortfolio(){
+      const mult = st.scenario==='Alcista'?1.45:st.scenario==='Bajista'?-0.85:0.75;
+      let now=0, cost=0, proj=0, sells=[];
+      const cards = st.pf.map(it=>{
+        const a = info(it.symbol), v = it.qty*a.price, c = it.qty*it.avg;
+        const rate = ((a.momentum*0.14*mult)+(a.change24h*0.015*mult))/30;
+        const pv = Math.max(0, v*Math.pow(1+rate, st.horizon));
+        now+=v; cost+=c; proj+=pv;
+        const [act,cls,why] = rec(it,a);
+        if(act==='Es conveniente vender') sells.push(`<b>${it.symbol}</b>`);
+        const pnl = c>0?((v-c)/c)*100:0;
+        return `<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 space-y-2">
+          <div class="flex justify-between"><div><b>${it.symbol}</b> <span class="text-xs text-slate-400">${a.name}</span></div>
+          <div class="text-right"><b>${usd(v)}</b> <span class="text-xs ${pnl>=0?'text-emerald-500':'text-rose-500'}">${pnl>=0?'+':''}${pnl.toFixed(1)}%</span></div></div>
+          <div class="rounded-xl border px-3 py-2 text-xs ${cls}"><b>${act}</b><div class="mt-0.5 opacity-90">${why}</div></div>
+          <div class="flex justify-between items-center text-xs text-slate-500"><span>Cant: <b>${it.qty}</b> · Prom: ${usd(it.avg)}</span>
+          <div class="flex gap-1"><button onclick="chgQty('${it.symbol}',-1)" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">−</button>
+          <button onclick="chgQty('${it.symbol}',1)" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">+</button></div></div>
+        </div>`;
+      }).join('');
+      const diff = proj-now, pct = now>0?(diff/now)*100:0;
+      const pts = [0,1,2,3,4,5,6].map(i=>Math.max(0, now+(proj-now)*(i/6)+(i===0||i===6?0:Math.sin(i*1.8)*0.012*now)));
+      const min=Math.min(...pts), max=Math.max(...pts), sp=max-min||1;
+      const poly = pts.map((v,i)=>`${((i/6)*300).toFixed(1)},${(80-10-((v-min)/sp)*60).toFixed(1)}`).join(' ');
+      return `${sells.length?`<div class="rounded-2xl bg-amber-500/15 border border-amber-500/40 p-3 text-xs text-amber-700 dark:text-amber-300"><b>⚠️ Es conveniente vender:</b> ${sells.join(', ')}.</div>`:''}
+      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+        <div class="text-xs text-slate-500 uppercase font-semibold">Valor actual</div>
+        <div class="text-3xl font-extrabold">${usd(now)}</div>
+        <div class="flex justify-between text-xs border-t border-slate-100 dark:border-slate-800 pt-2">
+          <span>Previsión ${st.horizon}d (${st.scenario})</span>
+          <b class="${diff>=0?'text-emerald-500':'text-amber-500'}">${usd(proj)} (${pct>=0?'+':''}${pct.toFixed(1)}%)</b>
+        </div>
+        <div class="flex gap-1.5">${[7,30,90,365].map(d=>`<button onclick="st.horizon=${d};save();render()" class="flex-1 py-1.5 rounded-xl text-xs font-semibold ${st.horizon===d?'bg-emerald-600 text-white':'bg-slate-100 dark:bg-slate-800'}">${d===365?'1 año':d+'d'}</button>`).join('')}</div>
+        <div class="flex gap-1.5">${['Moderada','Alcista','Bajista'].map(s=>`<button onclick="st.scenario='${s}';save();render()" class="flex-1 py-1.5 rounded-xl text-xs font-semibold ${st.scenario===s?'bg-slate-900 text-white dark:bg-white dark:text-slate-900':'bg-slate-100 dark:bg-slate-800'}">${s}</button>`).join('')}</div>
+        <svg viewBox="0 0 300 80" class="w-full h-20"><polyline fill="none" stroke="${diff>=0?'#10b981':'#f59e0b'}" stroke-width="3" points="${poly}"/></svg>
+      </section>
+      <div class="flex justify-between px-1"><b class="text-sm">Mis activos (${st.pf.length})</b><button onclick="toggleModal(true)" class="text-xs font-semibold text-emerald-600">+ Ticker</button></div>
+      <div class="space-y-2.5">${cards || '<p class="text-xs text-slate-500 text-center py-6">Sin activos aún.</p>'}</div>`;
+    }
+
+    function renderMarket(){
+      const cats = ['Todos','Tech & IA','Empresas','ETFs','LATAM','Criptos'];
+      const q = st.q.toLowerCase();
+      const rows = CATALOG.filter(x=>(st.cat==='Todos'||x.category===st.cat)&&(!q||x.symbol.toLowerCase().includes(q)||x.name.toLowerCase().includes(q))).map(x=>`
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 flex justify-between items-center">
+          <div><b>${x.symbol}</b> <span class="text-xs text-slate-400">${x.name}</span><div class="text-[11px] text-slate-500">${x.category}</div></div>
+          <div class="flex items-center gap-3"><div class="text-right"><b class="text-sm">${usd(x.price)}</b><div class="text-xs ${x.change24h>=0?'text-emerald-500':'text-rose-500'}">${x.change24h>=0?'+':''}${x.change24h}%</div></div>
+          <button onclick="addTicker('${x.symbol}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Añadir</button></div>
+        </div>`).join('');
+      return `<div class="space-y-3"><div class="flex gap-2"><input value="${st.q}" oninput="st.q=this.value;render()" placeholder="Buscar ticker..." class="flex-1 px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm"/><button onclick="toggleModal(true)" class="px-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">+ Ticker</button></div>
+      <div class="flex gap-1.5 overflow-x-auto">${cats.map(c=>`<button onclick="st.cat='${c}';render()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold ${st.cat===c?'bg-emerald-600 text-white':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">${c}</button>`).join('')}</div>
+      <div class="space-y-2">${rows}</div></div>`;
+    }
+
+    function renderNews(){
+      const mine = new Set(st.pf.map(x=>x.symbol));
+      const list = st.onlyMine ? NEWS.filter(n=>n.assets.some(a=>mine.has(a))) : NEWS;
+      return `<div class="space-y-3"><div class="flex justify-between items-center"><b class="text-sm">Noticias</b><button onclick="st.onlyMine=!st.onlyMine;render()" class="px-3 py-1.5 rounded-full text-xs font-semibold ${st.onlyMine?'bg-emerald-600 text-white':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">Solo mi portafolio</button></div>
+      ${list.map(n=>`<article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-1.5"><div class="flex justify-between text-xs text-slate-400"><span>${n.assets.join(' · ')}</span><b>${n.tag}</b></div><h3 class="font-bold text-sm">${n.title}</h3><p class="text-xs text-slate-600 dark:text-slate-300">${n.txt}</p></article>`).join('') || '<p class="text-xs text-slate-500 text-center py-6">Sin noticias para tus activos.</p>'}</div>`;
+    }
+
+    function render(){
+      document.getElementById('app').innerHTML = st.tab==='portfolio'?renderPortfolio():st.tab==='market'?renderMarket():renderNews();
+    }
+    applyTheme(); setTab(st.tab);
+  </script>
+</body>
+  </html>
+  
