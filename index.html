@@ -11,7 +11,7 @@
   <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex justify-between items-center">
     <div>
       <h1 class="font-bold text-base">PulsoFinanciero</h1>
-      <p class="text-[11px] text-slate-500 dark:text-slate-400">Catálogo Nativo · Tendencias y Ventas</p>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">USD / MXN · Tendencias y Ventas</p>
     </div>
     <button onclick="toggleTheme()" id="themeBtn" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-slate-800 text-xs font-semibold">☀️</button>
   </header>
@@ -21,21 +21,26 @@
   <div id="modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/60 p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-4 space-y-3">
       <div class="flex justify-between items-center">
-        <h2 class="font-bold">Agregar / Editar Ticker</h2>
+        <h2 class="font-bold">Agregar / Editar Posición</h2>
         <button onclick="toggleModal(false)" class="text-lg font-bold px-2">✕</button>
       </div>
-      <input id="mSym" placeholder="Ticker (ej. NVDA, BTC, AMD)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm uppercase" />
+      <input id="mSym" placeholder="Ticker (ej. BORR, ATOM, BTC)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm uppercase" />
       <input id="mName" placeholder="Nombre del activo" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
-      <div class="grid grid-cols-2 gap-2">
-        <select id="mCat" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">
-          <option>Tech & IA</option><option>Empresas</option><option>ETFs</option><option>LATAM</option><option>Criptos</option>
+      <div class="grid grid-cols-3 gap-2">
+        <select id="mCat" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
+          <option>Energía & Acciones</option><option>Tech & IA</option><option>Empresas</option><option>ETFs</option><option>LATAM</option><option>Criptos</option>
         </select>
-        <input id="mPrice" type="number" step="any" placeholder="Precio USD" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+        <select id="mCur" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
+          <option value="USD">Monto en USD</option><option value="MXN">Monto en MXN</option>
+        </select>
+        <input id="mFx" type="number" step="any" placeholder="TC MXN/USD" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <input id="mQty" type="number" step="any" placeholder="Cantidad" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
-        <input id="mAvg" type="number" step="any" placeholder="Compra prom. USD" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+      <div class="grid grid-cols-3 gap-2">
+        <input id="mPrice" type="number" step="any" placeholder="Precio unit." class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
+        <input id="mQty" type="number" step="any" placeholder="Cantidad" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
+        <input id="mAmt" type="number" step="any" placeholder="Total invertido" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
       </div>
+      <p class="text-[11px] text-slate-500">Puedes poner Cantidad o Total invertido (en USD o MXN) y se calcula automáticamente.</p>
       <button onclick="saveCustom()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Guardar</button>
     </div>
   </div>
@@ -50,62 +55,59 @@
 
   <script>
     const CATALOG = [
+      ['BORR','Borr Drilling Ltd.','Energía & Acciones',4.85,3.4,0.68,1],['ATOM','Cosmos (ATOM)','Criptos',6.4,2.8,0.57,0],
       ['NVDA','NVIDIA Corp.','Tech & IA',138.4,4.8,0.85,1],['AAPL','Apple Inc.','Tech & IA',234.2,1.2,0.45,0],
       ['MSFT','Microsoft Corp.','Tech & IA',428.5,0.9,0.5,0],['GOOGL','Alphabet Inc.','Tech & IA',176.8,1.7,0.55,0],
       ['AMZN','Amazon.com Inc.','Tech & IA',204.1,2.3,0.65,0],['META','Meta Platforms','Tech & IA',582,-1.9,0.3,0],
       ['TSLA','Tesla Inc.','Tech & IA',268.9,5.4,0.72,1],['PLTR','Palantir','Tech & IA',64.3,6.1,0.88,1],
-      ['AMD','Advanced Micro Devices','Tech & IA',142.6,3.2,0.61,0],['INTC','Intel Corp.','Tech & IA',24.8,-2.9,0.14,0],
-      ['IBM','IBM Corp.','Tech & IA',219.6,0.6,0.35,0],['NET','Cloudflare Inc.','Tech & IA',96.4,-2.8,0.2,0],
-      ['CRM','Salesforce Inc.','Tech & IA',312,1.8,0.53,0],['ORCL','Oracle Corp.','Tech & IA',178.4,2.5,0.6,0],
-      ['JPM','JPMorgan Chase','Empresas',241,1.1,0.48,0],['BAC','Bank of America','Empresas',44.2,0.7,0.36,0],
-      ['V','Visa Inc.','Empresas',306.7,0.8,0.42,0],['MA','Mastercard Inc.','Empresas',518.3,1.1,0.47,0],
-      ['KO','The Coca-Cola Co.','Empresas',63.4,0.4,0.25,0],['PEP','PepsiCo Inc.','Empresas',162.8,-0.6,0.24,0],
-      ['WMT','Walmart Inc.','Empresas',91.2,1.5,0.58,0],['COST','Costco Wholesale','Empresas',914,1.3,0.56,0],
-      ['NKE','NIKE Inc.','Empresas',78.5,-3.4,-0.25,0],['DIS','The Walt Disney Co.','Empresas',108.9,2.1,0.4,0],
-      ['MCD','McDonald\'s Corp.','Empresas',294.5,0.5,0.33,0],['HD','The Home Depot','Empresas',412,1.2,0.46,0],
-      ['SPY','SPDR S&P 500 ETF','ETFs',598.2,0.85,0.52,0],['QQQ','Invesco QQQ Trust','ETFs',512.4,1.45,0.62,0],
-      ['VOO','Vanguard S&P 500 ETF','ETFs',549.1,0.82,0.5,0],['IWM','iShares Russell 2000','ETFs',234.6,1.6,0.49,0],
-      ['GLD','SPDR Gold Shares','ETFs',248.6,1.3,0.6,0],['SLV','iShares Silver Trust','ETFs',28.9,2.6,0.54,0],
-      ['SOXX','iShares Semiconductor ETF','ETFs',224.8,3.1,0.68,0],['XLE','Energy Select Sector ETF','ETFs',92.4,-1.2,0.22,0],
-      ['NU','Nu Holdings Ltd.','LATAM',14.9,3.8,0.75,1],['MELI','MercadoLibre Inc.','LATAM',2045,2.2,0.64,0],
-      ['GFNORTEO','Grupo Financiero Banorte','LATAM',142.5,1.9,0.55,0],['WALMEX','Walmart de México','LATAM',56.4,-1.1,0.18,0],
+      ['AMD','AMD','Tech & IA',142.6,3.2,0.61,0],['INTC','Intel Corp.','Tech & IA',24.8,-2.9,0.14,0],
+      ['JPM','JPMorgan Chase','Empresas',241,1.1,0.48,0],['V','Visa Inc.','Empresas',306.7,0.8,0.42,0],
+      ['KO','Coca-Cola','Empresas',63.4,0.4,0.25,0],['WMT','Walmart','Empresas',91.2,1.5,0.58,0],
+      ['NKE','NIKE','Empresas',78.5,-3.4,-0.25,0],['DIS','Disney','Empresas',108.9,2.1,0.4,0],
+      ['SPY','S&P 500 ETF','ETFs',598.2,0.85,0.52,0],['QQQ','Nasdaq 100 ETF','ETFs',512.4,1.45,0.62,0],
+      ['VOO','Vanguard S&P 500','ETFs',549.1,0.82,0.5,0],['GLD','Gold ETF','ETFs',248.6,1.3,0.6,0],
+      ['SLV','Silver ETF','ETFs',28.9,2.6,0.54,0],['SOXX','Semiconductor ETF','ETFs',224.8,3.1,0.68,0],
+      ['NU','Nu Holdings','LATAM',14.9,3.8,0.75,1],['MELI','MercadoLibre','LATAM',2045,2.2,0.64,0],
+      ['GFNORTEO','Banorte','LATAM',142.5,1.9,0.55,0],['WALMEX','Walmex','LATAM',56.4,-1.1,0.18,0],
       ['AMXL','América Móvil','LATAM',15.8,0.7,0.32,0],['FEMSAUBD','FEMSA','LATAM',174.2,1.4,0.44,0],
-      ['CEMEXCPO','Cemex S.A.B.','LATAM',0.62,-2.7,0.16,0],['PBR','Petrobras','LATAM',14.1,1.6,0.41,0],
       ['BTC','Bitcoin','Criptos',96850,3.9,0.78,1],['ETH','Ethereum','Criptos',3620,2.7,0.58,0],
       ['SOL','Solana','Criptos',234.5,6.4,0.86,1],['XRP','XRP','Criptos',2.38,8.2,0.82,1],
       ['ADA','Cardano','Criptos',1.08,3.1,0.55,0],['DOT','Polkadot','Criptos',8.4,1.4,0.42,0],
-      ['LINK','Chainlink','Criptos',24.6,4.2,0.66,0],['TRX','TRON','Criptos',0.29,-3.4,0.22,0],
-      ['AAVE','Aave','Criptos',285,3.5,0.64,0],['UNI','Uniswap','Criptos',14.8,2.9,0.54,0],
-      ['ARB','Arbitrum','Criptos',1.12,-1.8,0.28,0],['SUI','Sui Network','Criptos',3.85,5.2,0.67,0],
-      ['ALGO','Algorand','Criptos',0.44,4.1,0.46,0],['GRT','The Graph','Criptos',0.28,-2.7,0.16,0],
-      ['DOGE','Dogecoin','Criptos',0.41,7.5,0.74,1],['SHIB','Shiba Inu','Criptos',0.000028,4.3,0.56,0],
-      ['PEPE','Pepe','Criptos',0.000021,6.8,0.79,1],['BONK','Bonk','Criptos',0.000044,5.5,0.65,0]
+      ['LINK','Chainlink','Criptos',24.6,4.2,0.66,0],['SUI','Sui Network','Criptos',3.85,5.2,0.67,0],
+      ['ALGO','Algorand','Criptos',0.44,4.1,0.46,0],['DOGE','Dogecoin','Criptos',0.41,7.5,0.74,1],
+      ['SHIB','Shiba Inu','Criptos',0.000028,4.3,0.56,0],['PEPE','Pepe','Criptos',0.000021,6.8,0.79,1]
     ].map(([symbol,name,category,price,change24h,momentum,overbought]) => ({symbol,name,category,price,change24h,momentum,overbought:!!overbought}));
 
     const NEWS = [
-      {title:'Semiconductores e IA sostienen impulso en tecnología',tag:'Alcista',assets:['NVDA','AMD','SOXX','MSFT'],txt:'Vigila tomas de ganancia si el avance del activo se estira demasiado.'},
-      {title:'Activos digitales de alto movimiento muestran rotación rápida',tag:'Neutral',assets:['BTC','SOL','XRP','SUI'],txt:'Revisa ganancias acumuladas antes de decidir si conviene vender.'},
-      {title:'Consumo, índices y banca mantienen estabilidad moderada',tag:'Alcista',assets:['SPY','VOO','NU','GFNORTEO','COST'],txt:'Menor volatilidad relativa frente a posiciones agresivas.'},
-      {title:'Retrocesos puntuales piden cautela en corto plazo',tag:'Bajista',assets:['INTC','NKE','GRT','CEMEXCPO'],txt:'Observa soportes antes de forzar compras en caídas.'}
+      {title:'Energía offshore y redes interoperables marcan ritmo',tag:'Alcista',assets:['BORR','ATOM','SPY'],txt:'Vigila tomas de ganancia si el avance se estira demasiado.'},
+      {title:'Activos digitales de alto movimiento muestran rotación rápida',tag:'Neutral',assets:['BTC','SOL','XRP','ATOM'],txt:'Revisa ganancias acumuladas antes de decidir si conviene vender.'},
+      {title:'Tecnología, consumo y LATAM mantienen tracción moderada',tag:'Alcista',assets:['NVDA','NU','MELI','GFNORTEO'],txt:'Compara impulso y soportes en el horizonte elegido.'},
+      {title:'Retrocesos puntuales piden cautela en corto plazo',tag:'Bajista',assets:['INTC','NKE','WALMEX'],txt:'Observa soportes antes de forzar compras en caídas.'}
     ];
 
-    let st = JSON.parse(localStorage.getItem('pf_nativo_v2') || 'null') || {
-      tab:'portfolio', horizon:30, scenario:'Moderada', cat:'Todos', q:'', onlyMine:false, dark:true,
-      pf:[{symbol:'NVDA',qty:3,avg:98},{symbol:'BTC',qty:0.08,avg:68500},{symbol:'SOL',qty:6,avg:155},{symbol:'SPY',qty:1.5,avg:545}]
+    let st = JSON.parse(localStorage.getItem('pf_usd_mxn_v1') || 'null') || {
+      tab:'portfolio', horizon:30, scenario:'Moderada', cat:'Todos', q:'', onlyMine:false, dark:true, fx:20.2, viewCur:'USD',
+      pf:[{symbol:'BORR',qty:20,avg:3.6},{symbol:'ATOM',qty:35,avg:5.1},{symbol:'BTC',qty:0.05,avg:68500}]
     };
 
-    const save = () => localStorage.setItem('pf_nativo_v2', JSON.stringify(st));
-    const usd = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<1?6:n<10?4:2}).format(n);
-    const info = sym => CATALOG.find(x=>x.symbol===sym) || {symbol:sym,name:sym,category:'Custom',price:100,change24h:0,momentum:0.3,overbought:false};
+    const save = () => localStorage.setItem('pf_usd_mxn_v1', JSON.stringify(st));
+    const fmt = usdVal => {
+      const isMxn = st.viewCur === 'MXN';
+      const v = isMxn ? usdVal * st.fx : usdVal;
+      return new Intl.NumberFormat(isMxn?'es-MX':'en-US',{style:'currency',currency:isMxn?'MXN':'USD',maximumFractionDigits:Math.abs(v)<1?6:Math.abs(v)<10?4:2}).format(v);
+    };
+    const info = sym => CATALOG.find(x=>x.symbol===sym) || {symbol:sym,name:sym,category:'Custom',price:10,change24h:0,momentum:0.3,overbought:false};
 
     function applyTheme(){
       document.documentElement.classList.toggle('dark', st.dark);
       document.getElementById('themeBtn').textContent = st.dark ? '☀️' : '🌙';
     }
     function toggleTheme(){ st.dark = !st.dark; applyTheme(); save(); render(); }
+    function toggleViewCur(){ st.viewCur = st.viewCur==='USD'?'MXN':'USD'; save(); render(); }
     function toggleModal(show){
       const m = document.getElementById('modal');
       m.classList.toggle('hidden', !show); m.classList.toggle('flex', show);
+      if (show) document.getElementById('mFx').value = st.fx;
     }
     function setTab(tab){
       st.tab = tab;
@@ -129,14 +131,25 @@
     function saveCustom(){
       const sym = document.getElementById('mSym').value.trim().toUpperCase();
       if(!sym) return;
-      const name = document.getElementById('mName').value.trim() || sym;
+      const fx = +document.getElementById('mFx').value || st.fx || 20.2;
+      st.fx = fx;
+      const cur = document.getElementById('mCur').value;
+      const toUsd = val => cur === 'MXN' ? val / fx : val;
+      const base = info(sym);
+      const rawPrice = +document.getElementById('mPrice').value;
+      const priceUsd = rawPrice > 0 ? toUsd(rawPrice) : base.price;
+      const name = document.getElementById('mName').value.trim() || base.name || sym;
       const cat = document.getElementById('mCat').value;
-      const price = +document.getElementById('mPrice').value || 100;
-      const qty = +document.getElementById('mQty').value || 1;
-      const avg = +document.getElementById('mAvg').value || price;
-      if(!CATALOG.some(x=>x.symbol===sym)) CATALOG.push({symbol:sym,name,category:cat,price,change24h:1.2,momentum:0.5,overbought:false});
+      const rawQty = +document.getElementById('mQty').value;
+      const rawAmt = +document.getElementById('mAmt').value;
+      const amtUsd = rawAmt > 0 ? toUsd(rawAmt) : 0;
+      const qty = rawQty > 0 ? rawQty : (amtUsd > 0 && priceUsd > 0 ? +(amtUsd / priceUsd).toFixed(6) : 1);
+      const avgUsd = amtUsd > 0 && qty > 0 ? amtUsd / qty : priceUsd;
+      const exCat = CATALOG.find(x=>x.symbol===sym);
+      if(!exCat) CATALOG.push({symbol:sym,name,category:cat,price:priceUsd,change24h:1.2,momentum:0.5,overbought:false});
+      else if(rawPrice > 0) exCat.price = priceUsd;
       const ex = st.pf.find(x=>x.symbol===sym);
-      if(ex){ ex.qty=qty; ex.avg=avg; } else st.pf.push({symbol:sym,qty,avg});
+      if(ex){ ex.qty=qty; ex.avg=avgUsd; } else st.pf.push({symbol:sym,qty,avg:avgUsd});
       toggleModal(false); save(); render();
     }
 
@@ -169,9 +182,9 @@
         const pnl = c>0?((v-c)/c)*100:0;
         return `<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 space-y-2">
           <div class="flex justify-between"><div><b>${it.symbol}</b> <span class="text-xs text-slate-400">${a.name}</span></div>
-          <div class="text-right"><b>${usd(v)}</b> <span class="text-xs ${pnl>=0?'text-emerald-500':'text-rose-500'}">${pnl>=0?'+':''}${pnl.toFixed(1)}%</span></div></div>
+          <div class="text-right"><b>${fmt(v)}</b> <span class="text-xs ${pnl>=0?'text-emerald-500':'text-rose-500'}">${pnl>=0?'+':''}${pnl.toFixed(1)}%</span></div></div>
           <div class="rounded-xl border px-3 py-2 text-xs ${cls}"><b>${act}</b><div class="mt-0.5 opacity-90">${why}</div></div>
-          <div class="flex justify-between items-center text-xs text-slate-500"><span>Cant: <b>${it.qty}</b> · Prom: ${usd(it.avg)}</span>
+          <div class="flex justify-between items-center text-xs text-slate-500"><span>Cant: <b>${it.qty}</b> · Prom: ${fmt(it.avg)}</span>
           <div class="flex gap-1"><button onclick="chgQty('${it.symbol}',-1)" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">−</button>
           <button onclick="chgQty('${it.symbol}',1)" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">+</button></div></div>
         </div>`;
@@ -182,17 +195,18 @@
       const poly = pts.map((v,i)=>`${((i/6)*300).toFixed(1)},${(80-10-((v-min)/sp)*60).toFixed(1)}`).join(' ');
       return `${sells.length?`<div class="rounded-2xl bg-amber-500/15 border border-amber-500/40 p-3 text-xs text-amber-700 dark:text-amber-300"><b>⚠️ Es conveniente vender:</b> ${sells.join(', ')}.</div>`:''}
       <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-        <div class="text-xs text-slate-500 uppercase font-semibold">Valor actual</div>
-        <div class="text-3xl font-extrabold">${usd(now)}</div>
+        <div class="flex justify-between items-center"><span class="text-xs text-slate-500 uppercase font-semibold">Valor actual</span>
+        <button onclick="toggleViewCur()" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">Ver en ${st.viewCur==='USD'?'MXN':'USD'} (TC ${st.fx})</button></div>
+        <div class="text-3xl font-extrabold">${fmt(now)}</div>
         <div class="flex justify-between text-xs border-t border-slate-100 dark:border-slate-800 pt-2">
           <span>Previsión ${st.horizon}d (${st.scenario})</span>
-          <b class="${diff>=0?'text-emerald-500':'text-amber-500'}">${usd(proj)} (${pct>=0?'+':''}${pct.toFixed(1)}%)</b>
+          <b class="${diff>=0?'text-emerald-500':'text-amber-500'}">${fmt(proj)} (${pct>=0?'+':''}${pct.toFixed(1)}%)</b>
         </div>
         <div class="flex gap-1.5">${[7,30,90,365].map(d=>`<button onclick="st.horizon=${d};save();render()" class="flex-1 py-1.5 rounded-xl text-xs font-semibold ${st.horizon===d?'bg-emerald-600 text-white':'bg-slate-100 dark:bg-slate-800'}">${d===365?'1 año':d+'d'}</button>`).join('')}</div>
         <div class="flex gap-1.5">${['Moderada','Alcista','Bajista'].map(s=>`<button onclick="st.scenario='${s}';save();render()" class="flex-1 py-1.5 rounded-xl text-xs font-semibold ${st.scenario===s?'bg-slate-900 text-white dark:bg-white dark:text-slate-900':'bg-slate-100 dark:bg-slate-800'}">${s}</button>`).join('')}</div>
         <svg viewBox="0 0 300 80" class="w-full h-20"><polyline fill="none" stroke="${diff>=0?'#10b981':'#f59e0b'}" stroke-width="3" points="${poly}"/></svg>
       </section>
-      <div class="flex justify-between px-1"><b class="text-sm">Mis activos (${st.pf.length})</b><button onclick="toggleModal(true)" class="text-xs font-semibold text-emerald-600">+ Ticker</button></div>
+      <div class="flex justify-between px-1"><b class="text-sm">Mis activos (${st.pf.length})</b><button onclick="toggleModal(true)" class="text-xs font-semibold text-emerald-600">+ USD / MXN</button></div>
       <div class="space-y-2.5">${cards || '<p class="text-xs text-slate-500 text-center py-6">Sin activos aún.</p>'}</div>`;
     }
 
@@ -205,7 +219,7 @@
         .map(x => `
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 flex justify-between items-center">
             <div><b>${x.symbol}</b> <span class="text-xs text-slate-400">${x.name}</span><div class="text-[11px] text-slate-500">${x.category}</div></div>
-            <div class="flex items-center gap-3"><div class="text-right"><b class="text-sm">${usd(x.price)}</b><div class="text-xs ${x.change24h>=0?'text-emerald-500':'text-rose-500'}">${x.change24h>=0?'+':''}${x.change24h}%</div></div>
+            <div class="flex items-center gap-3"><div class="text-right"><b class="text-sm">${fmt(x.price)}</b><div class="text-xs ${x.change24h>=0?'text-emerald-500':'text-rose-500'}">${x.change24h>=0?'+':''}${x.change24h}%</div></div>
             <button onclick="addTicker('${x.symbol}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Añadir</button></div>
           </div>`).join('');
     }
@@ -213,8 +227,8 @@
     function onSearchInput(val){ st.q = val; save(); renderMarketRows(); }
 
     function renderMarket(){
-      const cats = ['Todos','Tech & IA','Empresas','ETFs','LATAM','Criptos'];
-      return `<div class="space-y-3"><div class="flex gap-2"><input id="searchInput" value="${st.q}" oninput="onSearchInput(this.value)" placeholder="Buscar ticker o nombre..." class="flex-1 px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm"/><button onclick="toggleModal(true)" class="px-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">+ Ticker</button></div>
+      const cats = ['Todos','Energía & Acciones','Tech & IA','Empresas','ETFs','LATAM','Criptos'];
+      return `<div class="space-y-3"><div class="flex gap-2"><input id="searchInput" value="${st.q}" oninput="onSearchInput(this.value)" placeholder="Buscar BORR, ATOM, BTC..." class="flex-1 px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm"/><button onclick="toggleModal(true)" class="px-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">+ Ticker</button></div>
       <div class="flex gap-1.5 overflow-x-auto">${cats.map(c=>`<button onclick="st.cat='${c}';save();render()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold ${st.cat===c?'bg-emerald-600 text-white':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">${c}</button>`).join('')}</div>
       <div id="marketRows" class="space-y-2"></div></div>`;
     }
