@@ -11,7 +11,7 @@
   <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex justify-between items-center">
     <div>
       <h1 class="font-bold text-base">PulsoFinanciero</h1>
-      <p class="text-[11px] text-slate-500 dark:text-slate-400">USD / MXN · Tendencias y Ventas</p>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Precios base nativos · USD / MXN</p>
     </div>
     <button onclick="toggleTheme()" id="themeBtn" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-slate-800 text-xs font-semibold">☀️</button>
   </header>
@@ -31,16 +31,16 @@
           <option>Energía & Acciones</option><option>Tech & IA</option><option>Empresas</option><option>ETFs</option><option>LATAM</option><option>Criptos</option>
         </select>
         <select id="mCur" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
-          <option value="USD">Monto en USD</option><option value="MXN">Monto en MXN</option>
+          <option value="USD">Capturar en USD</option><option value="MXN">Capturar en MXN</option>
         </select>
         <input id="mFx" type="number" step="any" placeholder="TC MXN/USD" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
       </div>
       <div class="grid grid-cols-3 gap-2">
-        <input id="mPrice" type="number" step="any" placeholder="Precio unit." class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
+        <input id="mPrice" type="number" step="any" placeholder="Precio actual" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
         <input id="mQty" type="number" step="any" placeholder="Cantidad" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
         <input id="mAmt" type="number" step="any" placeholder="Total invertido" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs" />
       </div>
-      <p class="text-[11px] text-slate-500">Puedes poner Cantidad o Total invertido (en USD o MXN) y se calcula automáticamente.</p>
+      <p class="text-[11px] text-slate-500">Si indicas Total invertido y Cantidad, calcula tu costo promedio real; si solo indicas Total invertido y Precio actual, calcula la cantidad.</p>
       <button onclick="saveCustom()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Guardar</button>
     </div>
   </div>
@@ -55,28 +55,28 @@
 
   <script>
     const CATALOG = [
-      ['BORR','Borr Drilling Ltd.','Energía & Acciones',4.85,3.4,0.68,1],['ATOM','Cosmos (ATOM)','Criptos',6.4,2.8,0.57,0],
-      ['NVDA','NVIDIA Corp.','Tech & IA',138.4,4.8,0.85,1],['AAPL','Apple Inc.','Tech & IA',234.2,1.2,0.45,0],
-      ['MSFT','Microsoft Corp.','Tech & IA',428.5,0.9,0.5,0],['GOOGL','Alphabet Inc.','Tech & IA',176.8,1.7,0.55,0],
-      ['AMZN','Amazon.com Inc.','Tech & IA',204.1,2.3,0.65,0],['META','Meta Platforms','Tech & IA',582,-1.9,0.3,0],
-      ['TSLA','Tesla Inc.','Tech & IA',268.9,5.4,0.72,1],['PLTR','Palantir','Tech & IA',64.3,6.1,0.88,1],
-      ['AMD','AMD','Tech & IA',142.6,3.2,0.61,0],['INTC','Intel Corp.','Tech & IA',24.8,-2.9,0.14,0],
-      ['JPM','JPMorgan Chase','Empresas',241,1.1,0.48,0],['V','Visa Inc.','Empresas',306.7,0.8,0.42,0],
-      ['KO','Coca-Cola','Empresas',63.4,0.4,0.25,0],['WMT','Walmart','Empresas',91.2,1.5,0.58,0],
-      ['NKE','NIKE','Empresas',78.5,-3.4,-0.25,0],['DIS','Disney','Empresas',108.9,2.1,0.4,0],
-      ['SPY','S&P 500 ETF','ETFs',598.2,0.85,0.52,0],['QQQ','Nasdaq 100 ETF','ETFs',512.4,1.45,0.62,0],
-      ['VOO','Vanguard S&P 500','ETFs',549.1,0.82,0.5,0],['GLD','Gold ETF','ETFs',248.6,1.3,0.6,0],
-      ['SLV','Silver ETF','ETFs',28.9,2.6,0.54,0],['SOXX','Semiconductor ETF','ETFs',224.8,3.1,0.68,0],
-      ['NU','Nu Holdings','LATAM',14.9,3.8,0.75,1],['MELI','MercadoLibre','LATAM',2045,2.2,0.64,0],
-      ['GFNORTEO','Banorte','LATAM',142.5,1.9,0.55,0],['WALMEX','Walmex','LATAM',56.4,-1.1,0.18,0],
-      ['AMXL','América Móvil','LATAM',15.8,0.7,0.32,0],['FEMSAUBD','FEMSA','LATAM',174.2,1.4,0.44,0],
-      ['BTC','Bitcoin','Criptos',96850,3.9,0.78,1],['ETH','Ethereum','Criptos',3620,2.7,0.58,0],
-      ['SOL','Solana','Criptos',234.5,6.4,0.86,1],['XRP','XRP','Criptos',2.38,8.2,0.82,1],
-      ['ADA','Cardano','Criptos',1.08,3.1,0.55,0],['DOT','Polkadot','Criptos',8.4,1.4,0.42,0],
-      ['LINK','Chainlink','Criptos',24.6,4.2,0.66,0],['SUI','Sui Network','Criptos',3.85,5.2,0.67,0],
-      ['ALGO','Algorand','Criptos',0.44,4.1,0.46,0],['DOGE','Dogecoin','Criptos',0.41,7.5,0.74,1],
-      ['SHIB','Shiba Inu','Criptos',0.000028,4.3,0.56,0],['PEPE','Pepe','Criptos',0.000021,6.8,0.79,1]
-    ].map(([symbol,name,category,price,change24h,momentum,overbought]) => ({symbol,name,category,price,change24h,momentum,overbought:!!overbought}));
+      ['BORR','Borr Drilling Ltd.','Energía & Acciones',4.85,3.4,0.68],['ATOM','Cosmos (ATOM)','Criptos',6.4,2.8,0.57],
+      ['NVDA','NVIDIA Corp.','Tech & IA',138.4,4.8,0.85],['AAPL','Apple Inc.','Tech & IA',234.2,1.2,0.45],
+      ['MSFT','Microsoft Corp.','Tech & IA',428.5,0.9,0.5],['GOOGL','Alphabet Inc.','Tech & IA',176.8,1.7,0.55],
+      ['AMZN','Amazon.com Inc.','Tech & IA',204.1,2.3,0.65],['META','Meta Platforms','Tech & IA',582,-1.9,0.3],
+      ['TSLA','Tesla Inc.','Tech & IA',268.9,5.4,0.72],['PLTR','Palantir','Tech & IA',64.3,6.1,0.88],
+      ['AMD','AMD','Tech & IA',142.6,3.2,0.61],['INTC','Intel Corp.','Tech & IA',24.8,-2.9,0.14],
+      ['JPM','JPMorgan Chase','Empresas',241,1.1,0.48],['V','Visa Inc.','Empresas',306.7,0.8,0.42],
+      ['KO','Coca-Cola','Empresas',63.4,0.4,0.25],['WMT','Walmart','Empresas',91.2,1.5,0.58],
+      ['NKE','NIKE','Empresas',78.5,-3.4,-0.25],['DIS','Disney','Empresas',108.9,2.1,0.4],
+      ['SPY','S&P 500 ETF','ETFs',598.2,0.85,0.52],['QQQ','Nasdaq 100 ETF','ETFs',512.4,1.45,0.62],
+      ['VOO','Vanguard S&P 500','ETFs',549.1,0.82,0.5],['GLD','Gold ETF','ETFs',248.6,1.3,0.6],
+      ['SLV','Silver ETF','ETFs',28.9,2.6,0.54],['SOXX','Semiconductor ETF','ETFs',224.8,3.1,0.68],
+      ['NU','Nu Holdings','LATAM',14.9,3.8,0.75],['MELI','MercadoLibre','LATAM',2045,2.2,0.64],
+      ['GFNORTEO','Banorte','LATAM',142.5,1.9,0.55],['WALMEX','Walmex','LATAM',56.4,-1.1,0.18],
+      ['AMXL','América Móvil','LATAM',15.8,0.7,0.32],['FEMSAUBD','FEMSA','LATAM',174.2,1.4,0.44],
+      ['BTC','Bitcoin','Criptos',96850,3.9,0.78],['ETH','Ethereum','Criptos',3620,2.7,0.58],
+      ['SOL','Solana','Criptos',234.5,6.4,0.86],['XRP','XRP','Criptos',2.38,8.2,0.82],
+      ['ADA','Cardano','Criptos',1.08,3.1,0.55],['DOT','Polkadot','Criptos',8.4,1.4,0.42],
+      ['LINK','Chainlink','Criptos',24.6,4.2,0.66],['SUI','Sui Network','Criptos',3.85,5.2,0.67],
+      ['ALGO','Algorand','Criptos',0.44,4.1,0.46],['DOGE','Dogecoin','Criptos',0.41,7.5,0.74],
+      ['SHIB','Shiba Inu','Criptos',0.000028,4.3,0.56],['PEPE','Pepe','Criptos',0.000021,6.8,0.79]
+    ].map(([symbol,name,category,price,change24h,momentum]) => ({symbol,name,category,price,change24h,momentum}));
 
     const NEWS = [
       {title:'Energía offshore y redes interoperables marcan ritmo',tag:'Alcista',assets:['BORR','ATOM','SPY'],txt:'Vigila tomas de ganancia si el avance se estira demasiado.'},
@@ -85,18 +85,18 @@
       {title:'Retrocesos puntuales piden cautela en corto plazo',tag:'Bajista',assets:['INTC','NKE','WALMEX'],txt:'Observa soportes antes de forzar compras en caídas.'}
     ];
 
-    let st = JSON.parse(localStorage.getItem('pf_usd_mxn_v1') || 'null') || {
+    let st = JSON.parse(localStorage.getItem('pf_calc_v3') || 'null') || {
       tab:'portfolio', horizon:30, scenario:'Moderada', cat:'Todos', q:'', onlyMine:false, dark:true, fx:20.2, viewCur:'USD',
       pf:[{symbol:'BORR',qty:20,avg:3.6},{symbol:'ATOM',qty:35,avg:5.1},{symbol:'BTC',qty:0.05,avg:68500}]
     };
 
-    const save = () => localStorage.setItem('pf_usd_mxn_v1', JSON.stringify(st));
+    const save = () => localStorage.setItem('pf_calc_v3', JSON.stringify(st));
     const fmt = usdVal => {
       const isMxn = st.viewCur === 'MXN';
       const v = isMxn ? usdVal * st.fx : usdVal;
       return new Intl.NumberFormat(isMxn?'es-MX':'en-US',{style:'currency',currency:isMxn?'MXN':'USD',maximumFractionDigits:Math.abs(v)<1?6:Math.abs(v)<10?4:2}).format(v);
     };
-    const info = sym => CATALOG.find(x=>x.symbol===sym) || {symbol:sym,name:sym,category:'Custom',price:10,change24h:0,momentum:0.3,overbought:false};
+    const info = sym => CATALOG.find(x=>x.symbol===sym) || {symbol:sym,name:sym,category:'Custom',price:10,change24h:0,momentum:0.3};
 
     function applyTheme(){
       document.documentElement.classList.toggle('dark', st.dark);
@@ -117,15 +117,27 @@
       save(); render();
     }
 
+    function projectedVal(nowVal, a, days, scenario){
+      // Cambio estimado proporcional al horizonte y al escenario (evita explosiones exponenciales)
+      const factorDays = days / 30;
+      const trendMonthly = (a.momentum * 0.08) + (a.change24h * 0.004);
+      const scMult = scenario === 'Alcista' ? 1.35 : scenario === 'Bajista' ? -0.9 : 0.7;
+      const totalRate = Math.max(-0.65, Math.min(1.5, trendMonthly * factorDays * scMult));
+      return Math.max(0, nowVal * (1 + totalRate));
+    }
+
     function rec(item, a){
-      const pnl = item.avg > 0 ? ((a.price - item.avg) / item.avg) * 100 : 0;
-      if ((pnl >= 22 && a.overbought) || (pnl >= 35 && a.change24h > 3))
-        return ['Es conveniente vender','bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',`Llevas +${pnl.toFixed(1)}% y el impulso está estirado; conviene asegurar ganancia.`];
-      if (a.momentum < 0.18 && a.change24h < -2.5)
-        return ['Es conveniente vender','bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',`Caída reciente (${a.change24h.toFixed(1)}%) con tendencia débil; conviene proteger capital.`];
-      if (a.momentum >= 0.55 && !a.overbought)
-        return ['Conviene acumular','bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30','Tendencia firme con margen saludable.'];
-      return ['Conviene mantener','bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30','Movimiento equilibrado por ahora.'];
+      const currentVal = item.qty * a.price;
+      const costVal = item.qty * item.avg;
+      const pnl = costVal > 0 ? ((currentVal - costVal) / costVal) * 100 : 0;
+      const stretched = a.change24h >= 5 && a.momentum >= 0.7;
+      if ((pnl >= 22 && stretched) || pnl >= 35)
+        return ['Es conveniente vender','bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',`Llevas +${pnl.toFixed(1)}% en tu posición; conviene asegurar utilidades.`];
+      if (a.momentum < 0.2 && a.change24h < -2.5)
+        return ['Es conveniente vender','bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',`Caída diaria de ${a.change24h.toFixed(1)}% con impulso débil; conviene proteger capital.`];
+      if (a.momentum >= 0.55 && !stretched && pnl > -15)
+        return ['Conviene acumular','bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30','Impulso favorable sin sobreextensión extrema.'];
+      return ['Conviene mantener','bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30','Escenario equilibrado; observa evolución antes de actuar.'];
     }
 
     function saveCustom(){
@@ -146,10 +158,11 @@
       const qty = rawQty > 0 ? rawQty : (amtUsd > 0 && priceUsd > 0 ? +(amtUsd / priceUsd).toFixed(6) : 1);
       const avgUsd = amtUsd > 0 && qty > 0 ? amtUsd / qty : priceUsd;
       const exCat = CATALOG.find(x=>x.symbol===sym);
-      if(!exCat) CATALOG.push({symbol:sym,name,category:cat,price:priceUsd,change24h:1.2,momentum:0.5,overbought:false});
+      if(!exCat) CATALOG.push({symbol:sym,name,category:cat,price:priceUsd,change24h:1.2,momentum:0.5});
       else if(rawPrice > 0) exCat.price = priceUsd;
       const ex = st.pf.find(x=>x.symbol===sym);
       if(ex){ ex.qty=qty; ex.avg=avgUsd; } else st.pf.push({symbol:sym,qty,avg:avgUsd});
+      ['mSym','mName','mPrice','mQty','mAmt'].forEach(id=>document.getElementById(id).value='');
       toggleModal(false); save(); render();
     }
 
@@ -164,8 +177,9 @@
     function setQtyDirect(sym, raw){
       const i = st.pf.findIndex(x=>x.symbol===sym);
       if(i<0) return;
-      if(raw === '' || raw === null) return;
-      const val = parseFloat(raw);
+      const cleaned = String(raw ?? '').trim();
+      if(cleaned === '') return;
+      const val = parseFloat(cleaned);
       if(Number.isNaN(val)) return;
       if(val <= 0){ st.pf.splice(i,1); save(); render(); return; }
       st.pf[i].qty = val;
@@ -173,12 +187,10 @@
     }
 
     function renderPortfolio(){
-      const mult = st.scenario==='Alcista'?1.45:st.scenario==='Bajista'?-0.85:0.75;
       let now=0, cost=0, proj=0, sells=[];
       const cards = st.pf.map(it=>{
         const a = info(it.symbol), v = it.qty*a.price, c = it.qty*it.avg;
-        const rate = ((a.momentum*0.14*mult)+(a.change24h*0.015*mult))/30;
-        const pv = Math.max(0, v*Math.pow(1+rate, st.horizon));
+        const pv = projectedVal(v, a, st.horizon, st.scenario);
         now+=v; cost+=c; proj+=pv;
         const [act,cls,why] = rec(it,a);
         if(act==='Es conveniente vender') sells.push(`<b>${it.symbol}</b>`);
@@ -193,15 +205,17 @@
           </div>
         </div>`;
       }).join('');
+      const totalPnl = now - cost, totalPnlPct = cost>0?(totalPnl/cost)*100:0;
       const diff = proj-now, pct = now>0?(diff/now)*100:0;
-      const pts = [0,1,2,3,4,5,6].map(i=>Math.max(0, now+(proj-now)*(i/6)+(i===0||i===6?0:Math.sin(i*1.8)*0.012*now)));
+      const pts = [0,1,2,3,4,5,6].map(i=>now+(proj-now)*(i/6));
       const min=Math.min(...pts), max=Math.max(...pts), sp=max-min||1;
       const poly = pts.map((v,i)=>`${((i/6)*300).toFixed(1)},${(80-10-((v-min)/sp)*60).toFixed(1)}`).join(' ');
       return `${sells.length?`<div class="rounded-2xl bg-amber-500/15 border border-amber-500/40 p-3 text-xs text-amber-700 dark:text-amber-300"><b>⚠️ Es conveniente vender:</b> ${sells.join(', ')}.</div>`:''}
       <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
         <div class="flex justify-between items-center"><span class="text-xs text-slate-500 uppercase font-semibold">Valor actual</span>
         <button onclick="toggleViewCur()" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">Ver en ${st.viewCur==='USD'?'MXN':'USD'} (TC ${st.fx})</button></div>
-        <div class="text-3xl font-extrabold">${fmt(now)}</div>
+        <div class="flex items-baseline justify-between gap-2"><span class="text-3xl font-extrabold">${fmt(now)}</span>
+        <span class="text-xs font-semibold ${totalPnl>=0?'text-emerald-500':'text-rose-500'}">${totalPnl>=0?'+':''}${fmt(totalPnl)} (${totalPnlPct>=0?'+':''}${totalPnlPct.toFixed(1)}%)</span></div>
         <div class="flex justify-between text-xs border-t border-slate-100 dark:border-slate-800 pt-2">
           <span>Previsión ${st.horizon}d (${st.scenario})</span>
           <b class="${diff>=0?'text-emerald-500':'text-amber-500'}">${fmt(proj)} (${pct>=0?'+':''}${pct.toFixed(1)}%)</b>
@@ -249,6 +263,3 @@
       if (st.tab === 'market') renderMarketRows();
     }
     applyTheme(); setTab(st.tab);
-  </script>
-</body>
-</html>
